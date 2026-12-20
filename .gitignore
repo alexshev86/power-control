@@ -1,0 +1,21 @@
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Local test scratch (fake sysfs / fake Moonraker)
+tools/tmp/
+*.log
+
+# IDE
+.vscode/
+.idea/

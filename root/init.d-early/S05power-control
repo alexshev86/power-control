@@ -1,0 +1,10 @@
+#!/bin/sh
+# power-control, early start (Kiln OS plugin API 1.16: right after /data is
+# mounted, a few seconds after the kernel starts): the relay input back to its
+# "on" level before the relay's delay runs out after a reboot.
+# shellcheck source=../power-control.sh
+. /data/ad5x/plugins-root/power-control/power-control.sh
+case "${1:-start}" in
+start) pc_on early ;;
+*) : ;;
+esac

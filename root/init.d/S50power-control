@@ -1,0 +1,70 @@
+#!/bin/sh
+# power-control, late start (every Kiln OS with root boot scripts) and stop.
+#
+# start: drive the relay pin to "on" again (nothing changes when the early
+#   script ran), set up the LED pin as an output and open its value file for
+#   user klipper (so the Moonraker component can drive it), and start the
+#   button watcher (root/button-watch.py) as a long-running process.
+# stop: on a real power-off, drop the relay pin late (pc_stop, once /data is
+#   unmounted); on a reboot leave it "on". The watcher is stopped and the LED
+#   pin released.
+# shellcheck source=../power-control.sh
+. /data/ad5x/plugins-root/power-control/power-control.sh
+
+SELF=power-control
+WATCH=/data/ad5x/plugins-root/$SELF/button-watch.py
+PID=$PC_RUN/$SELF-button.pid
+CFG=${PLUGIN_DIR:-/data/ad5x/plugins/$SELF}/settings.cfg
+SYS=$PC_SYS/class/gpio
+
+# led_setup: export the configured LED pin as an output at its "off" level and
+# open its value file for user klipper; record the pin in $PC_LED_CONF so the
+# Moonraker component knows which sysfs file to write and which raw value means
+# "lit" (led_active_low flips them). No LED pin configured: nothing done.
+led_setup() {
+	pc_load || return 0
+	[ -n "$LED_PIN" ] || return 0
+	n=$(pc_gpio "$LED_PIN") || return 0
+	[ -d "$SYS/gpio$n" ] || echo "$n" > "$SYS/export" 2>/dev/null || return 0
+	# raw values: "lit" is the active level; led_active_low=1 flips lit to 0.
+	if [ "$LED_LOW" = 1 ]; then lit=0; off=1; else lit=1; off=0; fi
+	pc_drive "$n" "$([ "$off" = 1 ] && echo high || echo low)" || return 0
+	chmod 666 "$SYS/gpio$n/value" 2>/dev/null
+	printf 'value_file = %s\nlit = %s\noff = %s\n' \
+		"$SYS/gpio$n/value" "$lit" "$off" > "$PC_LED_CONF" 2>/dev/null
+}
+
+led_release() {
+	pc_load || return 0
+	[ -n "$LED_PIN" ] || return 0
+	n=$(pc_gpio "$LED_PIN") || return 0
+	off=$([ "$LED_LOW" = 1 ] && echo high || echo low)
+	echo "$off" > "$SYS/gpio$n/direction" 2>/dev/null
+	rm -f "$PC_LED_CONF"
+}
+
+watch_start() {
+	pc_load || return 0
+	[ -n "$BUTTON_PIN" ] || return 0
+	[ -f "$WATCH" ] || return 0
+	start-stop-daemon -S -b -m -p "$PID" -x /usr/bin/python3 -- "$WATCH" "$CFG"
+}
+
+watch_stop() {
+	start-stop-daemon -K -p "$PID"
+	rm -f "$PID"
+}
+
+case "${1:-start}" in
+start)
+	pc_on late
+	led_setup
+	watch_start
+	;;
+stop)
+	watch_stop
+	led_release
+	pc_stop
+	;;
+esac
+exit 0

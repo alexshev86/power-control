@@ -1,0 +1,11 @@
+# Shell/Python/CFG files must use LF line endings.
+# CRLF breaks the shebang on the printer (e.g. "#!/bin/sh\r" -> exit 127)
+# and the plugin's root/install.sh runs such scripts directly.
+* text=auto eol=lf
+*.sh  text eol=lf
+*.py  text eol=lf
+*.cfg text eol=lf
+*.json text eol=lf
+*.md  text eol=lf
+.gitignore text eol=lf
+LICENSE text eol=lf

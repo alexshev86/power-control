@@ -1,0 +1,12 @@
+{
+  "name": "power-control",
+  "description": "Power control on the main board's J19 header (X2600): **mains relay hold** (default PB0),**power button** (default PB1), **auto-shutdown LED** (default PB2), **automatic shutdown**",
+  "version": "0.1.0",
+  "author": "alexshev86",
+  "url": "https://github.com/alexshev86/power-control",
+  "requires_os": "1.22",
+  "requires": [],
+  "conflicts": ["power-relay"],
+  "devices": ["flashforge,ad5x"],
+  "hardware": ["filament.ifs"]
+}
