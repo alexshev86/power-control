@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0
+
+- **Internal pull-up/pull-down for the button pin** (issue #130). The new
+  `button_pull` setting (`up` by default, or `down`/`none`) makes
+  `root/button-watch.py` open the pin through the GPIO character device
+  (`/dev/gpiochipN`) with the X2600's own pull
+  (`GPIO_V2_LINE_FLAG_BIAS_PULL_UP`/`_PULL_DOWN`), so the usual button to GND
+  needs no external resistor. Needs Kiln OS v1.3.1-rc1 (plugin API 1.29),
+  hence `requires_os` is now `1.29`. On an older kernel, or with
+  `button_pull = none`, the watcher falls back to `/sys/class/gpio` and an
+  external resistor, as before. An external pull-up still works alongside the
+  internal one (both pull the same way).
+
 ## 0.1.0
 
 First release. It merges the two plugins that used to cover the J19 header of

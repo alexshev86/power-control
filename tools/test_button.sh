@@ -1,7 +1,9 @@
 #!/bin/sh
-# Local test: does button-watch.py export the pin as an input and call the
-# macro on a press/release edge? Uses a fake /sys and a fake Moonraker.
-# Run on a Linux box (needs python3); no printer, no root, no hardware.
+# Local test: does button-watch.py read the pin and call the macro on a
+# press/release edge? Uses a fake /sys and a fake Moonraker. button_pull=none
+# is set so the watcher uses the sysfs path (the character device path needs a
+# real /dev/gpiochipN and root). Run on a Linux box (needs python3); no
+# printer, no root, no hardware.
 # Override the interpreter with PYTHON=... if it is not called python3.
 #
 # Everything runs from a temp dir with relative paths so it also works where
@@ -38,7 +40,7 @@ class H(http.server.BaseHTTPRequestHandler):
 http.server.HTTPServer(("127.0.0.1", $PORT), H).serve_forever()
 EOF
 
-printf 'pin = PB1\n' > "$TMP/settings.cfg"
+printf 'button_pin = PB1\nbutton_pull = none\n' > "$TMP/settings.cfg"
 
 # point the watcher at the fake Moonraker
 sed "s#http://127.0.0.1:7125#http://127.0.0.1:$PORT#" \

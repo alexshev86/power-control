@@ -30,11 +30,16 @@ X2600 pins and 3.3 V/GND:
 The pins are 3.3 V. Other X2600 pins are refused: on the AD5X they are in use
 or not on a header.
 
-**Button pull-up:** wire the button between the chosen pin and GND, and a
-10 kΩ resistor from the pin to VCC (3.3 V). The X2600 pin controller does have
-internal pull-up/pull-down resistors, but this kernel exposes no userspace
-interface for them (no debugfs, no libgpiod), so an **external pull-up is
-required**. `button_active_low = 1` (default) makes the pressed state read 1.
+**Button pull-up:** wire the button between the chosen pin and GND. The X2600
+pin controller has internal pull-up/pull-down resistors, and since Kiln OS
+v1.3.1-rc1 (plugin API 1.29) a plugin can turn one on when it opens the pin
+(`button_pull = up`, the default; see the issue
+[#130](https://github.com/kilnos-labs/kiln-os/issues/130)). So the usual button
+needs **no external resistor**. An external pull-up (10 kΩ to VCC 3.3 V, J19
+has VCC) still works and is the way to go on Kiln OS before 1.29 or with
+`button_pull = none`: it pulls the same way, so keeping it while the internal
+pull is on changes nothing. `button_active_low = 1` (default) makes the pressed
+state read 1.
 
 > **Mains voltage.** The relay switches mains. Wire and test it with the
 > printer unplugged, and follow the relay's own instructions. This plugin only
@@ -49,6 +54,7 @@ relay_pin        = PB0
 relay_on_level   = high
 button_pin       = PB1
 button_active_low = 1
+button_pull      = up
 led_pin          = PB2
 led_active_low   = 0
 ```
@@ -58,6 +64,11 @@ led_active_low   = 0
   low input).
 - `button_pin` / `button_active_low`: the button pin and its polarity (1 =
   pressed reads 1). Leave `button_pin` empty to disable the button.
+- `button_pull`: the pin's own pull resistor, set when the watcher opens the
+  pin (`up` = internal pull-up, `down` = internal pull-down, `none` = no
+  internal pull, use an external resistor). Needs Kiln OS v1.3.1-rc1 (plugin
+  API 1.29); on an older kernel `up`/`down` fall back to `none` with a log
+  line. Default `up`.
 - `led_pin` / `led_active_low`: the LED pin and its polarity (0 = lit when the
   pin is high). Leave `led_pin` empty to disable the indicator.
 
@@ -108,11 +119,22 @@ own MCUs (`EBB42:PB3`, `mainboard:PB13`, ...): it has no `host:` MCU here, and
 no Linux-MCU (`klipper_mcu`) is built into this image. So `[gcode_button]` on a
 J19 pin is impossible.
 
-Instead a small root daemon, `root/button-watch.py`, reads the pin through
-`/sys/class/gpio` and, on the button release, calls the plugin's Klipper macro
-`_POWER_OFF_CHECK` through Moonraker's HTTP API on `127.0.0.1:7125`. sysfs is
-used because `gpiodetect`/`gpiomon` are not installed and debugfs is off
-(`CONFIG_DEBUG_FS` is not set).
+Instead a small root daemon, `root/button-watch.py`, reads the pin and, on the
+button release, calls the plugin's Klipper macro `_POWER_OFF_CHECK` through
+Moonraker's HTTP API on `127.0.0.1:7125`. There are two ways in:
+
+- with `button_pull = up` or `down` (default `up`), the pin is opened through
+  the **GPIO character device** (`/dev/gpiochipN`) with the X2600's own pull
+  (`GPIO_V2_LINE_FLAG_BIAS_PULL_UP`/`_PULL_DOWN`). This needs Kiln OS
+  v1.3.1-rc1 (plugin API 1.29) and root (the device files are root's); the
+  line stays open while the pull is needed. No `libgpiod` is required, only the
+  ioctls.
+- with `button_pull = none`, or on an older kernel where the bias is not
+  passed on, the pin is read through **`/sys/class/gpio`** and an external
+  resistor sets the idle level. sysfs is used here because
+  `gpiodetect`/`gpiomon` are not installed and debugfs is off
+  (`CONFIG_DEBUG_FS` is not set), and `/sys/class/gpio` has no way to set a
+  pull.
 
 ## The LED
 
@@ -151,8 +173,9 @@ it on) before you go back to stock.
 
 ## Requirements
 
-- Kiln OS v1.2.0-rc8 or newer (plugin API 1.16, `requires_os`), with plugin root
-  scripts.
+- Kiln OS v1.3.1-rc1 or newer (plugin API 1.29, `requires_os`), with plugin root
+  scripts. The `button_pull` setting needs 1.29; on an older kernel it falls
+  back to `none` (external resistor).
 - The wiring above.
 
 ## Files

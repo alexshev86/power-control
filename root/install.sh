@@ -8,8 +8,8 @@
 # shellcheck source=power-control.sh
 . ./power-control.sh
 pc_parse "$PLUGIN_DIR/settings.cfg" || exit 1
-printf 'relay_pin = %s\nrelay_on_level = %s\nbutton_pin = %s\nbutton_active_low = %s\nled_pin = %s\nled_active_low = %s\n' \
-	"$PIN" "$LEVEL" "$BUTTON_PIN" "$BUTTON_LOW" "$LED_PIN" "$LED_LOW" > ./power-control.conf.new
+printf 'relay_pin = %s\nrelay_on_level = %s\nbutton_pin = %s\nbutton_active_low = %s\nbutton_pull = %s\nled_pin = %s\nled_active_low = %s\n' \
+	"$PIN" "$LEVEL" "$BUTTON_PIN" "$BUTTON_LOW" "$BUTTON_PULL" "$LED_PIN" "$LED_LOW" > ./power-control.conf.new
 mv ./power-control.conf.new ./power-control.conf
 pc_boot_scripts
 # The recovery OS holds the relay pin too (Kiln OS 1.17; older ones ignore it)

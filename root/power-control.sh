@@ -65,6 +65,7 @@ pc_parse() {
 	LEVEL=$(pc_field relay_on_level "$1")
 	BUTTON_PIN=$(pc_field button_pin "$1")
 	BUTTON_LOW=$(pc_field button_active_low "$1")
+	BUTTON_PULL=$(pc_field button_pull "$1")
 	LED_PIN=$(pc_field led_pin "$1")
 	LED_LOW=$(pc_field led_active_low "$1")
 
@@ -92,8 +93,13 @@ pc_parse() {
 	# when the line is absent: button 1 (external pull-up, pressed = low),
 	# led 0 (indicator lit = high).
 	[ -n "$BUTTON_LOW" ] || BUTTON_LOW=1
+	# button_pull: the pin's internal pull, set by the watcher when it opens
+	# the line (Kiln OS plugin API 1.29). Default up; none keeps the old
+	# behaviour with an external resistor.
+	[ -n "$BUTTON_PULL" ] || BUTTON_PULL=up
 	[ -n "$LED_LOW" ] || LED_LOW=0
 	case "$BUTTON_LOW" in 0 | 1) ;; *) echo "power-control: button_active_low must be 0 or 1"; return 1 ;; esac
+	case "$BUTTON_PULL" in up | down | none) ;; *) echo "power-control: button_pull must be up, down or none"; return 1 ;; esac
 	case "$LED_LOW" in 0 | 1) ;; *) echo "power-control: led_active_low must be 0 or 1"; return 1 ;; esac
 	return 0
 }
