@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- The plugin now ships an `[update_manager power-control]` section in its
+  `moonraker.conf`, so Fluidd's Settings > Software Updates lists it and can
+  update it (a hand-installed git clone; a catalog install follows the
+  catalog's pin instead).
+  
 ## 0.2.0
 
 - **Internal pull-up/pull-down for the button pin** (issue #130). The new
