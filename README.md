@@ -9,9 +9,18 @@ main board (X2600) under control:
 - an **auto-shutdown LED** (default PB2), driven by a Moonraker component;
 - **automatic shutdown** after a print.
 
+
 It merges the two plugins that used to cover these pins, `kiln-power-relay`
 (djvalic, GPL-3.0) and `power-off-button`, and fixes kiln-power-relay's
 power-off fallback (see below). All three pins and their polarity are settings.
+
+## Hardware files (BOM, docs)
+
+The bill of materials and the assembly and wiring
+documentation live in a separate repository, so they are not cloned onto the
+printer with the plugin:
+
+**https://github.com/alexshev86/power-control-hardware**
 
 ## Wiring
 
